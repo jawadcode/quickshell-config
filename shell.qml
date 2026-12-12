@@ -1,4 +1,4 @@
-//@ pragma UseQApplication
+//@pragma UseQApplication
 
 /*
 Jawad's SwayWM status bar
@@ -24,7 +24,15 @@ import QtQuick
 import QtQuick.Layouts
 
 Variants {
-    model: Quickshell.screens.filter(scr => scr.model === 'PL2492Q' || scr.name === 'eDP-1')
+    // QuickShell decided to stop providing ShellScreen.make so we have to do gymnastics 🤦‍♂️
+    function filterScreen(screen: ShellScreen) : var {
+        const swayOutput = I3.monitorFor(screen);
+        const model = swayOutput?.lastIpcObject.model;
+        if (screen.name === "eDP-1" || model === "PL2492Q") return true;
+        else return false;
+    }
+
+    model: Quickshell.screens.filter(filterScreen)
 
     PanelWindow {
         id: root
