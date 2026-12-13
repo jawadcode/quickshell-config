@@ -1,4 +1,5 @@
-//@pragma UseQApplication
+pragma ComponentBehavior: Bound
+//@ pragma UseQApplication
 
 /*
 Jawad's SwayWM status bar
@@ -24,15 +25,12 @@ import QtQuick
 import QtQuick.Layouts
 
 Variants {
-    // QuickShell decided to stop providing ShellScreen.make so we have to do gymnastics 🤦‍♂️
-    function filterScreen(screen: ShellScreen) : var {
-        const swayOutput = I3.monitorFor(screen);
-        const model = swayOutput?.lastIpcObject.model;
-        if (screen.name === "eDP-1" || model === "PL2492Q") return true;
-        else return false;
+    // Wlroots decided to stop providing `make`/`model` over `wl_output` 🫩
+    model: {
+        // Mmm reactivity hacks
+        void I3.monitors.values;
+        return Quickshell.screens.filter(scr => scr.name === "eDP-1" || I3.monitorFor(scr)?.lastIpcObject?.model === "PL2492Q");
     }
-
-    model: Quickshell.screens.filter(filterScreen)
 
     PanelWindow {
         id: root
@@ -68,23 +66,7 @@ Variants {
 
         property int displayBrightness: 0
 
-        property string focusedWinTitle: "Bogos binted? 👽"
-
         WlrLayershell.namespace: "quickshell-bar-namespace"
-
-        I3IpcListener {
-            subscriptions: ["window"]
-            onIpcEvent: event => {
-                try {
-                    const payload = JSON.parse(event.data);
-                    if (["focus", "title"].includes(payload.change) && payload.container) {
-                        root.focusedWinTitle = payload.container.name ?? "Bogos binted? 👽";
-                    }
-                } catch (e) {
-                    console.error("Failed to parse sway window event:", e);
-                }
-            }
-        }
 
         // CPU Usage
         FileView {
@@ -279,15 +261,12 @@ Variants {
                         Image {
                             id: trayIcon
                             anchors.fill: parent
-                            source: modelData.icon
+                            source: parent.modelData.icon
                         }
 
                         QsMenuAnchor {
                             id: menuAnchor
-                            anchor {
-                                window: root
-                                item: trayIcon
-                            }
+                            anchor.item: trayIcon
                             menu: trayItem.modelData.menu
                         }
 
@@ -476,10 +455,8 @@ Variants {
                 id: powerMenu
                 anchor {
                     window: root
-                    rect {
-                        x: root.width - powerMenu.width
-                        y: root.height + 5
-                    }
+                    rect.x: root.width - powerMenu.width
+                    rect.y: root.height + 5
                 }
                 implicitHeight: powerMenuColumn.implicitHeight + powerMenuColumn.anchors.margins * 2
                 implicitWidth: powerMenuColumn.implicitWidth + powerMenuColumn.anchors.margins * 2
@@ -533,7 +510,7 @@ Variants {
                                     anchors.fill: parent
                                     onClicked: {
                                         powerMenu.visible = false;
-                                        actionProc.command = modelData.cmd;
+                                        actionProc.command = parent.modelData.cmd;
                                         actionProc.running = true;
                                     }
                                 }
@@ -555,7 +532,7 @@ Variants {
         }
 
         Text {
-            text: root.focusedWinTitle
+            text: ToplevelManager.activeToplevel?.title || "Bogos binted? 👽"
             color: root.colFg
             font.pixelSize: root.textSize
             anchors.centerIn: parent
