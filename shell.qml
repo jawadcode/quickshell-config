@@ -29,7 +29,10 @@ Variants {
     model: {
         // Mmm reactivity hacks
         void I3.monitors.values;
-        return Quickshell.screens.filter(scr => scr.name === "eDP-1" || I3.monitorFor(scr)?.lastIpcObject?.model === "PL2492Q");
+        return Quickshell.screens.filter(scr => {
+            const model = I3.monitorFor(scr)?.lastIpcObject?.model;
+            return scr.name === "eDP-1" || model === "PL2492Q" || model == "HP E27k G5";
+        });
     }
 
     PanelWindow {
