@@ -100,7 +100,7 @@ Variants {
             id: sysTemp
             // Might not be ideal to hardcode thermal zone 0 but I would imagine it's
             // guaranteed to be present
-            path: "/sys/class/thermal/thermal_zone0/temp"
+            path: "/sys/class/hwmon/hwmon2/temp1_input"
         }
 
         // Display Brightness
